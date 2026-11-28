@@ -40,8 +40,42 @@ class InteractionTests {
   task.ContinueWith(t=>Application.Current.Dispatcher.BeginInvoke(new Action(delegate{frame.Continue=false;})));
   Dispatcher.PushFrame(frame);limit.Stop();Check(task.IsCompleted,"Native UI Automation did not finish within its fixture deadline");task.GetAwaiter().GetResult();
  }
- [STAThread] static int Main() {
+ [STAThread] static int Main(string[] args) {
   var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};Ui.Init(app);System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher));
+  Test("Relaunch activation signals only its named instance and releases the listener",delegate {
+   var type=typeof(Program).Assembly.GetType("DeskPill.InstanceActivation");Check(type!=null,"No relaunch activation channel exists");
+   string name="Local\\DeskPill-ActivationTest-"+Guid.NewGuid().ToString("N");
+   var signal=type.GetMethod("TrySignal");int calls=0;
+   Check(!(bool)signal.Invoke(null,new object[]{name,0}),"Missing instance reported activation");
+   using(var received=new System.Threading.AutoResetEvent(false)) {
+    var listener=(IDisposable)Activator.CreateInstance(type,new object[]{name,new Action(delegate{System.Threading.Interlocked.Increment(ref calls);received.Set();})});
+    try {
+     Check((bool)signal.Invoke(null,new object[]{name,0})&&received.WaitOne(1500),"Existing instance did not receive activation");
+     Check(calls==1,"One launch activated more than once");
+     Check((bool)signal.Invoke(null,new object[]{name,0})&&received.WaitOne(1500),"A repeated launch stopped activating");
+    } finally {listener.Dispose();}
+    Check(!(bool)signal.Invoke(null,new object[]{name,0}),"Closed instance kept its activation channel");
+   }
+  });
+  Test("Relaunch reveals and pins the existing notch without replacing page content",delegate {
+   var w=Island();try {
+    Call(w,"SetOpen",false);var page=Field(w,"currentPageVisual");
+    bool revealed=false;Call(w,"OpenFromLauncher",new Action(delegate{revealed=true;}));
+    Check(revealed&&(bool)Field(w,"open")&&(bool)Field(w,"pinned"),"Relaunch did not reveal and pin the notch");
+    Check(object.ReferenceEquals(page,Field(w,"currentPageVisual")),"Relaunch replaced the current page");
+   } finally {w.Hide();Call(w,"Cleanup");}
+  });
+  Test("General settings choices announce their purpose to accessibility clients",delegate {
+   var w=new SettingsWindow(new AppState(),delegate{},delegate{});
+   try {
+    var names=Controls<ComboBox>(w).Select(c=>System.Windows.Automation.AutomationProperties.GetName(c)).ToArray();
+    foreach(string name in new[]{"Display (blank = primary)","Overall size","Open island on","Status ring"})
+     Check(names.Contains(name),"Missing accessible name: "+name);
+   } finally {w.Close();}
+  });
+  if(Array.IndexOf(args,"--launcher-only")>=0) {
+   app.Shutdown();Console.WriteLine("Launcher/accessibility regressions: "+passed+" passed, "+failed+" failed");return failed==0?0:1;
+  }
   Test("Explicit dictation opt-in persists and can be disabled without starting the microphone",delegate {
    var w=Island();try{var state=(AppState)Field(w,"state");Check(!state.Settings.DictationEnabled,"Dictation started enabled");var method=w.GetType().GetMethod("SetDictationEnabled",Private);Check(method!=null,"No explicit tray enable path exists");if(SpeechAssets.Ready){method.Invoke(w,new object[]{true});Check(state.Settings.DictationEnabled&&Field(w,"dictation")==null,"Enabling starts microphone or fails to update preference");method.Invoke(w,new object[]{false});Check(!state.Settings.DictationEnabled,"Disabling failed");}}finally{Call(w,"Cleanup");}
   });

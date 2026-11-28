@@ -22,3 +22,18 @@ jobs:
       - name: Package
         shell: pwsh
         run: ./package.ps1 -SkipBuild
+      - name: Installer lifecycle and package
+        shell: pwsh
+        run: |
+          $compiler = 'C:/Program Files (x86)/Inno Setup 6/ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) { throw 'The Windows runner must include Inno Setup 6' }
+          ./tests/interactions.ps1 -LauncherOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Launcher tests failed' }
+          ./tests/installer.ps1 -Compiler $compiler
+          ./installer.ps1 -SkipBuild -Compiler $compiler
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskPill-Windows
+          path: |
+            dist/*-setup.exe
+            dist/*-portable.zip

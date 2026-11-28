@@ -7,7 +7,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("DeskPill")]
 [assembly: AssemblyDescription("A living notch for Windows")]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
 namespace DeskPill
 {
     public static class Program
@@ -18,10 +18,12 @@ namespace DeskPill
         {
             bool preview = Array.IndexOf(args, "--preview") >= 0, capture = Array.IndexOf(args, "--capture") >= 0;
             bool first;
-            instance = new Mutex(true, "Local\\DeskPill" + (preview || capture ? "Preview" : ""), out first);
+            string instanceName = "Local\\DeskPill" + (preview || capture ? "Preview" : "");
+            instance = new Mutex(true, instanceName, out first);
             if (!first)
             {
-                MessageBox.Show("DeskPill is already running. Open it from its system tray icon.", "DeskPill");
+                if (!InstanceActivation.TrySignal(instanceName + "Activate", 1500))
+                    MessageBox.Show("DeskPill is already running. Open it from its system tray icon.", "DeskPill");
                 instance.Dispose();
                 return;
             }
@@ -38,6 +40,11 @@ namespace DeskPill
                 var store = new StateStore(directory,preview || capture);
                 var state = store.Load();
                 if(store.RecoveryBlocked)throw new IOException("Your saved profile could not be read safely. Close other DeskPill instances or resolve file access, then restart. Your original state file has not been replaced.\n\n"+store.LastError);
+                if (!preview && !capture) {
+                    try { state.Settings.StartWithWindows = StartupRegistration.IsEnabledFor(StartupRegistration.Executable, StartupRegistration.Read()); }
+                    catch (UnauthorizedAccessException) { }
+                    catch (System.Security.SecurityException) { }
+                }
                 var window = new IslandWindow(state, store, preview, capture);
                 app.MainWindow = window;
                 app.DispatcherUnhandledException += delegate (object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -45,7 +52,16 @@ namespace DeskPill
                     window.ReportError(e.Exception);
                     e.Handled = true;
                 };
-                app.Run(window);
+                using (var activation = new InstanceActivation(instanceName + "Activate", delegate {
+                    try {
+                        if (!app.Dispatcher.HasShutdownStarted)
+                            app.Dispatcher.BeginInvoke(new Action(delegate {
+                                if (!app.Dispatcher.HasShutdownStarted) window.OpenFromLauncher();
+                            }));
+                    } catch (InvalidOperationException) {
+                        // The dispatcher can finish shutting down between the check and dispatch.
+                    }
+                })) app.Run(window);
             }
             catch (Exception ex)
             {

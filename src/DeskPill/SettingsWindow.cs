@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -264,6 +264,7 @@ namespace DeskPill
                 MinHeight = 32,
                 FontSize = 13
             };
+            System.Windows.Automation.AutomationProperties.SetName(c,label);
             if (c.SelectedIndex < 0)
                 c.SelectedIndex = 0;
             p.Children.Add(c);
@@ -424,6 +425,7 @@ namespace DeskPill
             Choice(p, "Display (blank = primary)", "Monitor", screens.ToArray());
             Label(p, "Overall size");
             geometryScaleChoice = new ComboBox {MinHeight=32};
+            System.Windows.Automation.AutomationProperties.SetName(geometryScaleChoice,"Overall size");
             SetGeometryScaleChoice(draft.Scale);
             geometryScaleChoice.SelectionChanged+=delegate {
                 if(geometrySyncing||geometryScaleChoice.SelectedItem==null)return;
@@ -817,7 +819,7 @@ namespace DeskPill
         {
             var p = Page("About & shortcuts", "DeskPill · a native Windows desktop island");
             p.Children.Add(Ui.Button("Check for updates",UpdateWindow.Open,true));
-            Note(p,"Checks only when clicked. If a newer stable release exists, its portable ZIP downloads in the background and is verified. Installation stays in your control.");
+            Note(p,"Checks only when clicked. If a newer stable release exists, its installer (or portable ZIP for older releases) downloads in the background and is verified. Installation stays in your control.");
             Note(p, "Media controls use available Windows media sessions. Brightness requires supported display hardware; volume and battery depend on system capabilities. Screen OCR uses Windows recognition support. Unsupported controls report their availability.");
             Note(p, "Clipboard capture runs only when enabled. Screen capture and selected files are used only for the action you request. Calendar feeds, lyrics, weather and Ask require network access when used.");
             Note(p, "Keyboard: Tab moves between controls; Enter activates the focused button; Escape closes settings without saving. Ctrl+Alt+V opens clipboard search and paste. Esc dismisses notification previews while you work in another app. See the island tooltips for other registered global shortcuts.");

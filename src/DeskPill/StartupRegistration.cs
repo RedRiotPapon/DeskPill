@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using Microsoft.Win32;
 
@@ -17,6 +17,10 @@ namespace DeskPill
             using(var key=Registry.CurrentUser.CreateSubKey(RunKey)){
                 if(command==null)key.DeleteValue("DeskPill",false);else key.SetValue("DeskPill",command);
             }
+        }
+        public static bool IsEnabledFor(string executable,string command)
+        {
+            return string.Equals(command,"\""+executable+"\"",StringComparison.OrdinalIgnoreCase);
         }
         public static void SetEnabled(bool enabled){Write(enabled?"\""+Executable+"\"":null);}
         // Persist and the OS registration form one change; preserve the old command on failure.

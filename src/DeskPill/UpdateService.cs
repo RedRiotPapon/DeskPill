@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,6 +16,7 @@ namespace DeskPill
         public string Tag,Name,Url,Hash;
         public long Bytes;
         public Version Version;
+        public bool IsInstaller {get{return Name!=null&&Name.EndsWith("-setup.exe",StringComparison.Ordinal);}}
     }
     public sealed class UpdateService : IDisposable
     {
@@ -37,17 +38,19 @@ namespace DeskPill
             string tag=Value(data,"tag_name");Version version;
             if(!System.Text.RegularExpressions.Regex.IsMatch(tag,@"^v?\d{1,6}\.\d{1,6}\.\d{1,6}$")||!Version.TryParse(tag.TrimStart('v'),out version))throw new InvalidDataException("The release version is invalid.");
             if(Normal(version)<=Normal(installed))return null;
-            string expected="DeskPill-"+version.ToString(3)+"-portable.zip";
+            string prefix="DeskPill-"+version.ToString(3);
+            string expected=prefix+"-setup.exe";
             object raw;var assets=data.TryGetValue("assets",out raw)?raw as object[]:null;
             var asset=assets==null?null:assets.OfType<Dictionary<string,object>>().SingleOrDefault(a=>Value(a,"name")==expected);
-            if(asset==null)throw new InvalidDataException("The Windows portable download is not ready. Try again later.");
+            if(asset==null){expected=prefix+"-portable.zip";asset=assets==null?null:assets.OfType<Dictionary<string,object>>().SingleOrDefault(a=>Value(a,"name")==expected);}
+            if(asset==null)throw new InvalidDataException("The Windows download is not ready. Try again later.");
             long bytes;if(!long.TryParse(Value(asset,"size"),out bytes))throw new InvalidDataException("The download size is missing.");
             var release=new UpdateRelease {Tag=tag,Version=version,Name=expected,Url=Value(asset,"browser_download_url"),Hash=Value(asset,"digest"),Bytes=bytes};
             Validate(release);return release;
         }
         static void Validate(UpdateRelease release)
         {
-            if(release==null||release.Version==null||release.Name!="DeskPill-"+release.Version.ToString(3)+"-portable.zip"||
+            if(release==null||release.Version==null||(release.Name!="DeskPill-"+release.Version.ToString(3)+"-portable.zip"&&release.Name!="DeskPill-"+release.Version.ToString(3)+"-setup.exe")||
                 release.Url!=Repository+"/releases/download/"+release.Tag+"/"+release.Name||
                 release.Bytes<10000||release.Bytes>50*1024*1024||
                 !System.Text.RegularExpressions.Regex.IsMatch(release.Hash??"",@"^sha256:[a-fA-F0-9]{64}$"))

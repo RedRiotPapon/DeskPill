@@ -1,9 +1,9 @@
 <p align="center"><img src="assets/DeskPill.svg" width="72" alt="DeskPill icon"></p>
 <h1 align="center">DeskPill</h1>
-<p align="center"><strong><a href="https://github.com/RedRiotPapon/DeskPill/releases/latest/download/DeskPill-2.4.0-portable.zip">⬇ Download for Windows</a></strong> · <a href="https://github.com/RedRiotPapon/DeskPill/releases/latest">Release notes</a></p>
+<p align="center"><strong><a href="https://github.com/RedRiotPapon/DeskPill/releases/latest/download/DeskPill-2.5.0-setup.exe">⬇ Install for Windows</a></strong> · <a href="https://github.com/RedRiotPapon/DeskPill/releases/latest">Release notes</a></p>
 <p align="center"><a href="https://github.com/RedRiotPapon/DeskPill/releases"><img src="https://img.shields.io/github/downloads/RedRiotPapon/DeskPill/total?style=flat-square&amp;label=Total%20downloads&amp;color=48c774" alt="Total GitHub release downloads"></a></p>
 <p align="center">Music, shortcuts and everyday tools in a compact Windows notch.</p>
-<p align="center">Windows 10/11 · Portable · Native WPF · MIT license</p>
+<p align="center">Windows 10/11 · Installer + portable · Native WPF · MIT license</p>
 
 ![DeskPill showing music, focus and custom themes](docs/images/desk-pill.png)
 
@@ -28,12 +28,14 @@ Live theme previews, **Classic and Glass**, seven colored skins, and your own cu
 
 ## Get started
 
-1. **[Download the ZIP](https://github.com/RedRiotPapon/DeskPill/releases/latest/download/DeskPill-2.4.0-portable.zip)**, extract it, and run `DeskPill.exe`. Keep `DeskPill.Speech.exe` beside it.
+1. **[Download the installer](https://github.com/RedRiotPapon/DeskPill/releases/latest/download/DeskPill-2.5.0-setup.exe)**, double-click it, and follow Setup. No administrator access needed. A Start menu shortcut is included; desktop shortcut and startup are optional.
 2. On first launch, choose **Set up dictation** or **Continue without dictation**. Setup is always available later.
 3. Hover over the notch to open it. Use the arrows, dots or wheel to navigate.
 4. Right-click the tray icon for **Settings** and **Start with Windows**.
 
-Requires .NET Framework 4.8. The portable app is unsigned. Dictation shows model requirements before an explicit download and must be enabled; it reserves Ctrl+Space while enabled. Startup and game mode are opt-in. Use **Check for updates** in the tray menu to download a newer release.
+Prefer no installation? **[Download the portable ZIP](https://github.com/RedRiotPapon/DeskPill/releases/latest/download/DeskPill-2.5.0-portable.zip)** and extract both executables together. [Install, upgrade & uninstall](docs/INSTALLING.md).
+
+Requires Windows x64 and .NET Framework 4.8. The app and installer are unsigned. Dictation shows model requirements before an explicit download and must be enabled; it reserves Ctrl+Space while enabled. Startup and game mode are opt-in. Use **Check for updates** in the tray menu to download a newer release.
 
 | Shortcut | Action |
 | --- | --- |
@@ -52,6 +54,7 @@ Requires Windows, .NET Framework 4.8 and Windows SDK metadata. No NuGet packages
 .\build.ps1          # Build the app
 .\build.ps1 -Test    # Build and run all suites
 .\package.ps1        # Create the portable ZIP
+.\installer.ps1      # Create Setup (requires Inno Setup 6)
 ```
 
 [Contributing](CONTRIBUTING.md) · [Performance measurements](docs/PERFORMANCE.md) · [Third-party licenses](THIRD_PARTY_NOTICES.md)

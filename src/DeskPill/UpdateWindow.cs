@@ -49,11 +49,11 @@ namespace DeskPill
                 using(var service=new UpdateService()){
                     var release=await service.CheckAsync(Assembly.GetExecutingAssembly().GetName().Version,cancellation.Token);
                     if(release==null){status.Text="You’re up to date.";detail.Text="You have the latest stable version. No download needed.";return;}
-                    status.Text="Downloading DeskPill "+release.Version.ToString(3)+"…";detail.Text="The portable ZIP will be verified before it is saved.";progress.IsIndeterminate=false;progress.Value=0;
+                    status.Text="Downloading DeskPill "+release.Version.ToString(3)+"…";detail.Text=release.IsInstaller?"The installer will be verified before it is saved.":"The portable ZIP will be verified before it is saved.";progress.IsIndeterminate=false;progress.Value=0;
                     string directory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DeskPill","updates");
                     download=await service.DownloadAsync(release,directory,percent=>Dispatcher.BeginInvoke(new Action(delegate{progress.Value=percent;})),cancellation.Token);
                     status.Text="DeskPill "+release.Version.ToString(3)+" is ready.";
-                    detail.Text="Open the folder, extract the ZIP and keep both executables together. Exit the current DeskPill before launching the new version. Your settings stay saved.";
+                    detail.Text=release.IsInstaller?"Open the folder and run Setup when ready. Exit DeskPill first. Your settings stay saved. Setup is never launched automatically.":"Open the folder, extract the ZIP and keep both executables together. Exit the current DeskPill before launching the new version. Your settings stay saved.";
                     folder.Visibility=Visibility.Visible;check.Visibility=Visibility.Collapsed;
                 }
             }catch(OperationCanceledException){status.Text=cancellation.IsCancellationRequested?"Download cancelled.":"The connection timed out.";detail.Text="You can check again whenever you’re ready.";}

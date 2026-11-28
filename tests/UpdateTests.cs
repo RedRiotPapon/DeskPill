@@ -37,6 +37,12 @@ class UpdateTests
             byte[] payload=new byte[10000];new Random(42).NextBytes(payload);string hash;
             using(var sha=SHA256.Create())hash=BitConverter.ToString(sha.ComputeHash(payload)).Replace("-","").ToLowerInvariant();
             string json="{\"tag_name\":\"v3.1.0\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"DeskPill-3.1.0-portable.zip\",\"size\":10000,\"digest\":\"sha256:"+hash+"\",\"browser_download_url\":\"https://github.com/RedRiotPapon/DeskPill/releases/download/v3.1.0/DeskPill-3.1.0-portable.zip\"}]}";
+            string installerJson=json.Replace("-portable.zip","-setup.exe");
+            var installer=UpdateService.Parse(installerJson,new Version(3,0,0,0));
+            Check(installer!=null&&installer.IsInstaller,"A release with an installer selects verified Setup");
+            string both=json.Replace("}]}","},"+installerJson.Substring(installerJson.IndexOf("[{",StringComparison.Ordinal)+1));
+            Check(UpdateService.Parse(both,new Version(3,0,0,0)).IsInstaller,"Setup is preferred when both formats are published");
+            Check(Reject(()=>UpdateService.Parse(installerJson.Replace("-setup.exe","-other.exe"),new Version(1,0))),"Unexpected executable assets are rejected");
             var release=UpdateService.Parse(json,new Version(3,0,0,0));
             Check(release!=null&&release.Version==new Version(3,1,0),"A newer stable official Windows release is selected");
             Check(UpdateService.Parse(json,new Version(3,1,0,0))==null&&UpdateService.Parse(json,new Version(4,0,0,0))==null,"Equal or older releases never download");
@@ -53,6 +59,11 @@ class UpdateTests
                 Check(File.ReadAllBytes(file).Length==10000&&progress==100&&Directory.GetFiles(directory,"*.part").Length==0,"Complete verified updates publish once and remove staging");
                 int calls=handler.Calls;service.DownloadAsync(release,directory,delegate{},CancellationToken.None).GetAwaiter().GetResult();
                 Check(handler.Calls==calls,"An already verified update is reused without another download");
+            }
+            handler=new Handler {Reply=request=>new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(payload)}};
+            using(var client=new HttpClient(handler))using(var service=new UpdateService(client)){
+                string setup=service.DownloadAsync(installer,Path.Combine(directory,"setup"),delegate{},CancellationToken.None).GetAwaiter().GetResult();
+                Check(setup.EndsWith("-setup.exe",StringComparison.Ordinal)&&File.ReadAllBytes(setup).Length==payload.Length,"Installer downloads use the same size and hash verification without execution");
             }
             var bad=UpdateService.Parse(json.Replace(hash,new string('0',64)),new Version(1,0));
             handler=new Handler {Reply=request=>new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(payload)}};

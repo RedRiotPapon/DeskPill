@@ -578,6 +578,20 @@ namespace DeskPill
             Dispatcher.BeginInvoke(new Action(Place));
         }
 
+        internal void OpenFromLauncher()
+        {
+            OpenFromLauncher(Show);
+        }
+
+        void OpenFromLauncher(Action reveal)
+        {
+            if (stopping) return;
+            pinned = true;
+            SyncDockStates();
+            SetOpen(true);
+            reveal();
+        }
+
         void SetupTray()
         {
             tray = new Forms.NotifyIcon
@@ -589,13 +603,7 @@ namespace DeskPill
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open DeskPill", null, delegate
             {
-                Dispatcher.BeginInvoke(new Action(delegate
-                {
-                    pinned = true;
-                    SyncDockStates();
-                    SetOpen(true);
-                    Show();
-                }));
+                Dispatcher.BeginInvoke(new Action(OpenFromLauncher));
             });
             menu.Items.Add("Check for updates…",null,delegate{Dispatcher.BeginInvoke(new Action(UpdateWindow.Open));});
             menu.Items.Add("Settings…", null, delegate

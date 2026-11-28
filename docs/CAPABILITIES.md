@@ -1,4 +1,4 @@
-﻿# DeskPill 2.1
+# DeskPill 2.1
 
 Native Windows desktop notch with Music, Shelf, Focus, Water, Tasks and Agents. Hide unused pages without deleting their data. Classic, Glass, seven colored skins and a Custom palette support live preview.
 
@@ -24,6 +24,8 @@ Dictation model choice: Vosk remains the lightweight default. Parakeet Unified E
 
 Notch geometry: Size & shape offers staged live size, idle width, placement and corner profiles with reset/cancel. Expanded layouts keep proportions; customized outlines share shell/rim clipping and the existing time-based spring. Bounded geometry and settings synchronization are covered by local tests; rendered Classic/Floating compact and expanded layouts were inspected. This does not establish visual quality on every monitor or display scaling configuration.
 
-Manual updates: tray/About entry points check the public GitHub latest stable release on request and download a newer official portable asset, with size/hash verification, bounded reads, staged publication and cancellation/timeouts. No idle update checks or automatic execution/installation. Tests cover metadata, cache reuse, corrupt/truncated assets and stalled-body cancellation.
+Manual updates: tray/About entry points check the public GitHub latest stable release on request and download a newer official installer (portable ZIP fallback for older releases), with size/hash verification, bounded reads, staged publication and cancellation/timeouts. No idle update checks or automatic execution/installation. Tests cover metadata, cache reuse, corrupt/truncated assets and stalled-body cancellation.
 
 Live feedback: direct tray startup registration with rollback on persistence failure; queued native playback commands and immediate bounded UI prediction; broader staged visual preferences with Cancel restoration. Privacy-sensitive monitoring and system registration in Settings remain Save/setup actions. Playback UX is covered with fake acknowledgements and ordered commands, not a broad real-player compatibility survey.
+
+Distribution: per-user Setup includes Start menu integration, optional desktop/startup choices and uninstall with optional profile removal. Portable remains available. An isolated, uniquely named installer fixture covers payload, upgrades, startup ownership and both data retention paths; no real profile is used.

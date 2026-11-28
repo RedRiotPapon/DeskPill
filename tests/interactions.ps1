@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference='Stop'
+﻿param([switch]$LauncherOnly)
+$ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $runDirectory=Join-Path $env:TEMP ('DeskPill-InteractionTests-'+[Guid]::NewGuid().ToString('N'))
@@ -13,7 +14,7 @@ try {
  $arguments+=Join-Path $PSScriptRoot 'InteractionTests.cs'
  & (Join-Path $framework 'csc.exe') @arguments
  if($LASTEXITCODE -ne 0){throw 'Interaction test compilation failed'}
- & $output
+ if($LauncherOnly) { & $output --launcher-only } else { & $output }
  $testExit=$LASTEXITCODE
 } finally {
  # This exact, newly created temporary directory contains only the test binary and assembly copy.

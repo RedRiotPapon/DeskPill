@@ -30,6 +30,8 @@ class MediaTests
             Check(!feedback.Resolve(first)&&feedback.Effective("player",false),"An old playback response cannot overwrite a newer click");
             Check(feedback.Resolve(second)&&!feedback.Effective("player",false),"Refused playback restores the observed state");
             feedback.Begin("player",true);Check(feedback.Effective("other",true),"Switching players discards old optimistic state");
+            Check(StartupRegistration.IsEnabledFor(@"C:\Apps\DeskPill.exe", '"'+@"C:\Apps\DeskPill.exe"+'"'),"Startup choices made by Setup are recognized on launch");
+            Check(!StartupRegistration.IsEnabledFor(@"C:\Apps\DeskPill.exe", '"'+@"C:\Other\DeskPill.exe"+'"')&&!StartupRegistration.IsEnabledFor("app.exe",null),"Startup does not appear enabled for a different copy or a missing entry");
             var settings=new Settings();string registration="old command";int saves=0;
             StartupRegistration.Change(settings,true,@"C:\Apps\DeskPill.exe",()=>registration,v=>registration=v,()=>saves++);
             Check(settings.StartWithWindows&&registration=="\""+@"C:\Apps\DeskPill.exe"+"\""&&saves==1,"Direct startup enable writes a quoted executable and saves once");
