@@ -29,6 +29,10 @@ jobs:
           if (!(Test-Path -LiteralPath $compiler)) { throw 'The Windows runner must include Inno Setup 6' }
           ./tests/interactions.ps1 -LauncherOnly
           if ($LASTEXITCODE -ne 0) { throw 'Launcher tests failed' }
+          ./tests/interactions.ps1 -GeometryOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Geometry tests failed' }
+          ./tests/motion.ps1 -Headless
+          if ($LASTEXITCODE -ne 0) { throw 'Motion tests failed' }
           ./tests/installer.ps1 -Compiler $compiler
           ./installer.ps1 -SkipBuild -Compiler $compiler
       - uses: actions/upload-artifact@v4

@@ -24,16 +24,19 @@ namespace DeskPill
         StackPanel SizeAndShape()
         {
             var p=Page("Size & shape","Keep it subtle or give it more room. Preview changes on the notch; Save keeps them and Cancel restores your saved fit.");
-            Label(p,"Corner shape");
+            Label(p,"Silhouette");
             var shapes=new System.Collections.Generic.List<RadioButton>();
-            var shapeGrid=new System.Windows.Controls.Primitives.UniformGrid {Columns=3,Margin=new Thickness(0,0,0,10)};p.Children.Add(shapeGrid);
-            foreach(string name in new[]{"Original","Rounded","Soft square"}){
+            var shapeGrid=new System.Windows.Controls.Primitives.UniformGrid {Columns=2,Margin=new Thickness(0,0,0,10)};p.Children.Add(shapeGrid);
+            foreach(string name in new[]{"Original","Rounded","Soft square","Tapered"}){
                 string shape=name;
+                string label=shape=="Rounded"?"Capsule":shape=="Soft square"?"Squircle":shape;
+                string description=shape=="Original"?"The signature bezel curve":shape=="Rounded"?"Soft, generous round ends":shape=="Soft square"?"Continuous sculpted corners":"Flared shoulders, tapered base";
                 var row=new StackPanel();
                 var outline=new System.Windows.Shapes.Path {Data=IslandMotion.CustomizedOutline(150,30,true,shape),Fill=Ui.White,Width=76,Height=22,Stretch=Stretch.Fill,Margin=new Thickness(0,0,0,8)};
-                row.Children.Add(outline);row.Children.Add(Ui.Text(shape,13,Ui.White));
+                row.Children.Add(outline);row.Children.Add(Ui.Text(label,13,Ui.White));
+                row.Children.Add(Ui.Text(description,10,Ui.Muted));
                 var radio=new RadioButton {Content=row,GroupName="NotchShape",Tag=shape,IsChecked=draft.NotchShape==shape,Padding=new Thickness(10),Margin=new Thickness(0,3,4,3),HorizontalContentAlignment=HorizontalAlignment.Stretch};
-                System.Windows.Automation.AutomationProperties.SetName(radio,shape+" notch shape");
+                System.Windows.Automation.AutomationProperties.SetName(radio,label+" notch shape");
                 radio.Checked+=delegate{draft.NotchShape=shape;this.previewPreferences(draft,false);};
                 shapes.Add(radio);shapeGrid.Children.Add(radio);
             }

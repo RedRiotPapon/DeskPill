@@ -417,6 +417,8 @@ namespace DeskPill
             tabWatchTimer.Interval = TimeSpan.FromMilliseconds(500);
             tabWatchTimer.Tick += delegate
             {
+                double x, y;
+                if (TryGetLogicalCursor(out x, out y)) RecoverHoverWatch(x, y, DateTime.UtcNow);
                 PollTabOverlap();
             };
 
@@ -845,6 +847,7 @@ namespace DeskPill
             motion.SetShape(MotionPreferences.NotchShape);
             motion.SetStyle(IsFloating);
             LayoutLayersTopOffset();
+            UpdateTinyTarget();
             motion.SnapPose(w, h, showDock, showHud);
         }
 
@@ -994,7 +997,7 @@ namespace DeskPill
                 w = Math.Max(w, motion.CurrentWidth);
                 h = Math.Max(h, motion.CurrentHeight);
             }
-            if (pose == NotchPose.Tiny) { w = 64; h = 12; }
+            if (pose == NotchPose.Tiny) { w = Math.Max(64,64/currentScale); h = Math.Max(12,12/currentScale); }
             return new Rect((IslandMotion.CanvasWidth - w) * 0.5 - pad,
                 Math.Max(0, motion.TopOffset - pad), w + pad * 2, h + pad * 2);
         }
@@ -1009,6 +1012,24 @@ namespace DeskPill
         {
             if (!capture && !SuppressCursorWatch && IsLoaded && IsVisible && !hoverTimer.IsEnabled)
                 hoverTimer.Start();
+        }
+
+        // Layered windows can miss MouseEnter at a very small or antialiased edge.
+        // Reuse the existing 500ms watcher to wake the precise hover timer only inside.
+        void RecoverHoverWatch(double x, double y, DateTime now)
+        {
+            if (stopping || open || MotionPreferences.OpenMode != "Hover" || gameDetected ||
+                (dictation != null && dictation.Active) || !PointerBounds(0).Contains(x,y)) return;
+            hoverTimer.Start();
+            ProcessPointer(x,y,now);
+        }
+
+        void UpdateTinyTarget()
+        {
+            if (tinyCatcher == null) return;
+            tinyCatcher.Width = Math.Max(64,64/currentScale);
+            tinyCatcher.Height = Math.Max(12,12/currentScale);
+            Canvas.SetLeft(tinyCatcher,(IslandMotion.CanvasWidth-tinyCatcher.Width)*.5);
         }
 
         void PollHoverState()

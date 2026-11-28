@@ -42,6 +42,65 @@ class InteractionTests {
  }
  [STAThread] static int Main(string[] args) {
   var app=new Application {ShutdownMode=ShutdownMode.OnExplicitShutdown};Ui.Init(app);System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(app.Dispatcher));
+  if(Array.IndexOf(args,"--geometry-only")>=0) {
+   Test("Small notch layout keeps drawn hover targets inside pointer bounds",delegate {
+    foreach(double scale in new[]{.8,.85,.9,1.0,1.6}) {
+     var w=Island();try {
+      var settings=new Settings {Scale=scale,FastAnimations=true,Sound=false};Call(w,"PreviewPreferences",settings,false);Call(w,"SetOpen",false);
+      var root=(FrameworkElement)Field(w,"root");var design=(FrameworkElement)Field(w,"design");
+      root.Measure(new Size(w.Width,w.Height));root.Arrange(new Rect(0,0,w.Width,w.Height));root.UpdateLayout();
+      var center=design.TransformToAncestor(root).Transform(new Point(270,15));
+      var bounds=(Rect)w.GetType().GetMethod("PointerBounds",Private).Invoke(w,new object[]{0.0});
+
+      Check(center.X>=0&&center.X<w.Width&&center.Y>=0&&center.Y<w.Height,"Scaled notch is outside its window");
+      var local=design.TransformToAncestor(root).Inverse.Transform(center);Check(bounds.Contains(local),"Drawn notch and pointer bounds disagree");
+      var timer=(DispatcherTimer)Field(w,"hoverTimer");timer.Stop();
+      var now=DateTime.UtcNow;Call(w,"RecoverHoverWatch",local.X,local.Y,now);Check(timer.IsEnabled,"Idle hover cannot recover without a native MouseEnter event at "+scale);Call(w,"ProcessPointer",local.X,local.Y,now.AddMilliseconds(700));
+      Check((bool)Field(w,"open"),"Hover did not open at "+scale);
+     } finally {Call(w,"Cleanup");}
+    }
+   });
+   Test("Every contour stays bounded, filled and distinct throughout its morph",delegate {
+    var outline=typeof(Program).Assembly.GetType("DeskPill.IslandMotion").GetMethod("CustomizedOutline",BindingFlags.Static|BindingFlags.NonPublic);
+    foreach(string shape in new[]{"Original","Rounded","Soft square","Tapered"})foreach(bool floating in new[]{false,true})foreach(double h in new[]{6.0,12,30,38,90,172,202,238,264}) {
+     double width=h==6?52:h<=38?150:484;var g=(Geometry)outline.Invoke(null,new object[]{width,h,floating,shape});var b=g.Bounds;
+     Check(g.IsFrozen&&Math.Abs(b.Left+b.Right-540)<.01&&Math.Abs(b.Height-h)<.01&&b.Left>=0&&b.Right<=540,"Unbounded "+shape+" at "+h);
+     Check(g.FillContains(new Point(270,(floating?10:0)+h*.5)),"Empty contour interior: "+shape);
+    }
+    var paths=new[]{"Original","Rounded","Soft square","Tapered"}.Select(shape=>((Geometry)outline.Invoke(null,new object[]{396.0,172.0,true,shape})).ToString()).ToArray();
+    Check(paths.Distinct().Count()==4,"Shape choices only rename the same silhouette");
+    string output=Environment.GetEnvironmentVariable("DESKPILL_SHAPE_PREVIEW");
+    if(!string.IsNullOrEmpty(output)) {
+     var visual=new DrawingVisual();using(var dc=visual.RenderOpen()) {
+      dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(24,26,32)),null,new Rect(0,0,920,480));int i=0;
+      foreach(string shape in new[]{"Original","Rounded","Soft square","Tapered"}) {
+       double x=20+(i%2)*460,y=16+(i/2)*235;
+       dc.DrawText(new FormattedText(shape=="Rounded"?"Capsule":shape=="Soft square"?"Squircle":shape,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),15,Brushes.White,1.0),new Point(x+10,y));
+       dc.PushTransform(new TranslateTransform(x-52,y+32));
+       var g=(Geometry)outline.Invoke(null,new object[]{396.0,172.0,true,shape});dc.DrawGeometry(Brushes.Black,new Pen(new SolidColorBrush(Color.FromRgb(70,74,86)),1),g);
+       dc.DrawText(new FormattedText("12:07      DeskPill",System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),16,Brushes.White,1.0),new Point(112,33));
+       dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(22,23,28)),null,new Rect(105,72,330,55),12,12);dc.Pop();i++;
+      }
+     }
+     var bitmap=new RenderTargetBitmap(920,480,96,96,PixelFormats.Pbgra32);bitmap.Render(visual);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));using(var file=File.Create(output))encoder.Save(file);
+    }
+   });
+   Test("Tiny hover target retains usable physical dimensions at smaller sizes",delegate {
+    foreach(double scale in new[]{.8,.85,1.0,1.6}) {
+     var w=Island();try {Call(w,"PreviewPreferences",new Settings {Scale=scale,MinimalNotch=true,FastAnimations=true},false);Call(w,"SetOpen",false);
+      var target=(Border)Field(w,"tinyCatcher");Check(target.Width*scale>=63.99&&target.Height*scale>=11.99,"Tiny target shrank below its physical minimum");
+      var b=(Rect)w.GetType().GetMethod("PointerBounds",Private).Invoke(w,new object[]{0.0});Check(Math.Abs(b.Width-target.Width)<.01&&Math.Abs(b.Height-target.Height)<.01,"Tiny catcher disagrees with polling bounds");
+      Call(w,"RecoverHoverWatch",270.0,b.Top+b.Height*.5,DateTime.UtcNow);Check(((DispatcherTimer)Field(w,"hoverTimer")).IsEnabled,"Tiny target did not recover hover");
+     } finally{Call(w,"Cleanup");}
+    }
+   });
+   Test("Hover recovery respects click mode and does not poll fast outside the notch",delegate {
+    var w=Island();try {Call(w,"SetOpen",false);var timer=(DispatcherTimer)Field(w,"hoverTimer");timer.Stop();Call(w,"RecoverHoverWatch",0.0,100.0,DateTime.UtcNow);Check(!timer.IsEnabled,"Outside pointer started the fast timer");
+     Call(w,"PreviewPreferences",new Settings {Scale=.8,OpenMode="Click",FastAnimations=true},false);Call(w,"RecoverHoverWatch",270.0,15.0,DateTime.UtcNow);Check(!timer.IsEnabled&&!(bool)Field(w,"open"),"Recovery bypassed click mode");
+    } finally{Call(w,"Cleanup");}
+   });
+   app.Shutdown();Console.WriteLine("Geometry regressions: "+passed+" passed, "+failed+" failed");return failed==0?0:1;
+  }
   Test("Relaunch activation signals only its named instance and releases the listener",delegate {
    var type=typeof(Program).Assembly.GetType("DeskPill.InstanceActivation");Check(type!=null,"No relaunch activation channel exists");
    string name="Local\\DeskPill-ActivationTest-"+Guid.NewGuid().ToString("N");

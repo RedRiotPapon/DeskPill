@@ -150,7 +150,7 @@ namespace DeskPill
             if (s.CustomFinish != "Matte") s.CustomFinish = "Satin";
             s.Scale = Bound(s.Scale, .8, 1.6, 1);
             s.CompactWidth=s.CompactWidth==0?150:Clamp(s.CompactWidth,150,240);
-            if(s.NotchShape!="Rounded"&&s.NotchShape!="Soft square")s.NotchShape="Original";
+            if(s.NotchShape!="Rounded"&&s.NotchShape!="Soft square"&&s.NotchShape!="Tapered")s.NotchShape="Original";
             s.OffsetY = Bound(s.OffsetY, 0, 1000, 0);
             s.FocusMinutes = Clamp(s.FocusMinutes, 1, 240);
             s.ShortBreakMinutes = Clamp(s.ShortBreakMinutes, 1, 120);

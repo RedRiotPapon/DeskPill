@@ -1,6 +1,6 @@
 # Install DeskPill
 
-Download **DeskPill-2.5.0-setup.exe** from [Releases](https://github.com/RedRiotPapon/DeskPill/releases/latest), then double-click it. Setup installs for your Windows account without requiring administrator access.
+Download **DeskPill-2.5.1-setup.exe** from [Releases](https://github.com/RedRiotPapon/DeskPill/releases/latest), then double-click it. Setup installs for your Windows account without requiring administrator access.
 
 - A Start menu shortcut is included. Desktop shortcut and **Start with Windows** are optional.
 - Choose **Launch DeskPill** at the end, or open it from Start later.

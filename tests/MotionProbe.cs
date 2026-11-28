@@ -217,7 +217,8 @@ class MotionProbe
     [STAThread]
     static int Main(string[] args)
     {
-        string folder = args.Length > 0 ? Path.GetFullPath(args[0]) : null;
+        bool headless=Array.IndexOf(args,"--headless")>=0;
+        string folder = args.Length > 0 && !headless ? Path.GetFullPath(args[0]) : null;
         if (folder != null)
             Directory.CreateDirectory(folder);
         string temporary = Path.Combine(Path.GetTempPath(), "DeskPill-MotionFixture-" + Guid.NewGuid().ToString("N"));
@@ -257,12 +258,13 @@ class MotionProbe
             }
 
             var customized=type.GetMethod("CustomizedOutline",BindingFlags.Static|BindingFlags.NonPublic);
-            foreach(string shape in new[]{"Original","Rounded","Soft square"})foreach(bool floating in new[]{false,true})foreach(double height in new[]{6.0,30,38,90,172,202,238}){
+            foreach(string shape in new[]{"Original","Rounded","Soft square","Tapered"})foreach(bool floating in new[]{false,true})foreach(double height in new[]{6.0,30,38,90,172,202,238}){
                 var g=(Geometry)customized.Invoke(null,new object[]{height==6?52.0:height==30?240.0:484.0,height,floating,shape});
                 var b=g.Bounds;Check(g.IsFrozen&&Math.Abs(b.Left+b.Right-540)<.001&&Math.Abs(b.Height-height)<.001&&b.Left>=0&&b.Right<=540,shape+" geometry remains symmetric and bounded at "+height+"px, floating="+floating);
             }
             VerifySpringPhysics();
             VerifyRefreshCadences();
+            if(headless){Console.WriteLine("Headless motion: "+checks+" checks passed.");return 0;}
 
             var state = new AppState();
             state.Settings.ClipboardEnabled = false;

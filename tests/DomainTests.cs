@@ -20,6 +20,7 @@ class DomainTests
             Check(!new AppState().DictationWelcomeCompleted, "New profiles offer optional dictation setup");
             var upgraded = new AppState {Version=3}; upgraded.Normalize(DateTime.Now);
             Check(upgraded.DictationWelcomeCompleted, "Existing profiles are not interrupted by onboarding after upgrade");
+            var tapered=new AppState();tapered.Settings.NotchShape="Tapered";tapered.Normalize(DateTime.Now);Check(tapered.Settings.NotchShape=="Tapered","Sculpted shape survives preference normalization");
             var geometry=new AppState();geometry.Settings.CompactWidth=0;geometry.Settings.NotchShape=null;geometry.Normalize(DateTime.Now);
             Check(geometry.Settings.CompactWidth==150&&geometry.Settings.NotchShape=="Original","Older profiles retain original notch dimensions and shape");
             geometry.Settings.CompactWidth=999;geometry.Settings.Scale=.1;geometry.Settings.NotchShape="unknown";geometry.Normalize(DateTime.Now);

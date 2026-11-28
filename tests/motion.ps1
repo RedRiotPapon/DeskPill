@@ -1,4 +1,4 @@
-param([string]$Frames)
+﻿param([string]$Frames,[switch]$Headless)
 $ErrorActionPreference='Stop'
 $project=Split-Path $PSScriptRoot -Parent
 $framework=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
@@ -12,7 +12,7 @@ try {
  $arguments+=Join-Path $PSScriptRoot 'MotionProbe.cs'
  & (Join-Path $framework 'csc.exe') @arguments
  if($LASTEXITCODE -ne 0) { throw 'Motion probe compilation failed.' }
- if($Frames) { & $executable $Frames } else { & $executable }
+ if($Headless) { & $executable --headless } elseif($Frames) { & $executable $Frames } else { & $executable }
  $result=$LASTEXITCODE
 } finally {
  # Exact fresh test directory, containing only copied assembly and probe binary.
